@@ -30,6 +30,7 @@
 
 #include "gmatdefs.hpp"
 #include "Integrator.hpp"
+#include "PredictorCorrector.hpp"
 
 /**
  * The Cowell predictor-corrector integrator

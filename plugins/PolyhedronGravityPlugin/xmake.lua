@@ -1,0 +1,5 @@
+target("PolyhedronGravity")
+    set_kind("shared")
+    add_files("src/base/**.cpp")
+    add_includedirs(os.dirs("src/base/**"), {public = true})
+    add_defines("POLYHEDRONGRAVITYMODEL_EXPORTS")

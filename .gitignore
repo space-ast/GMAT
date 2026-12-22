@@ -52,6 +52,8 @@ __pycache__
 *.sublime-project
 *.sublime-workspace
 .vs/
+.vscode/
+.xmake/
 /build
 /depends/cspice65/windows/cspice64
 /depends/cspice66/windows/cspice64

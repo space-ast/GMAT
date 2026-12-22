@@ -43,7 +43,7 @@ SGP4Propagator::SGP4Propagator(const SGP4Propagator &sgp) :
 {
 }
 
-SGP4Propagator::SGP4Propagator& operator=(const SGP4Propagator &sgp)
+SGP4Propagator& SGP4Propagator::operator=(const SGP4Propagator &sgp)
 {
    if (&sgp != this)
    {

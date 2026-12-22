@@ -31,6 +31,8 @@
 #ifndef SRC_BASE_API_APICLASS_HPP_
 #define SRC_BASE_API_APICLASS_HPP_
 
+#include "gmatdefs.hpp"
+
 class GMAT_API ApiClass
 {
 public:

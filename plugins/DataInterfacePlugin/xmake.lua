@@ -1,0 +1,5 @@
+target("DataInterface")
+    set_kind("shared")
+    add_files("src/base/**.cpp")
+    add_includedirs(os.dirs("src/base/**"), {public = true})
+    add_defines("DATAINTERFACE_EXPORTS")

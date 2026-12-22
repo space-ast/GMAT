@@ -1,0 +1,5 @@
+target("TLEPropagator")
+    set_kind("shared")
+    add_files("src/**.cpp")
+    add_includedirs(os.dirs("src/**"), {public = true})
+    add_defines("TLE_PROP_EXPORTS")

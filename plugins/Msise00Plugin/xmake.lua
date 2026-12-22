@@ -1,0 +1,7 @@
+target("Msise00")
+    set_kind("shared")
+    add_files("src/base/**.cpp")
+    add_files("src/base/**.c")
+    add_includedirs(os.dirs("src/base/**"), {public = true})
+    add_defines("NRLMSISE00_EXPORTS")
+    add_packages("libf2c")
