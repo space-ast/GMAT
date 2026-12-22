@@ -4,7 +4,7 @@ xpack("GMAT")
     set_description("GMAT is a software system for space mission design, navigation, and optimization.")
     set_copyright("Copyright (c) 2002-2026 United States Government as represented by the Administrator of the National Aeronautics and Space Administration. All Rights Reserved.")
     set_author("NASA GSFC, Thinking Systems, Inc. and GMAT contributors")
-    set_licensefile("Application/License.txt")
+    set_licensefile("application/License.txt")
     set_license("Apache-2.0")
     set_version("R2026a")
     set_formats("zip")
@@ -33,6 +33,6 @@ xpack("GMAT")
                 package:add("targets", targetname)
             end
         else
-            package:set("basename", "GMAT-v" .. version .. "-src")
+            package:set("basename", "GMAT-" .. version .. "-src")
         end
     end)

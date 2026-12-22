@@ -1,0 +1,80 @@
+name: 发布产物
+description: 把发布资产上传到 GitHub Release，并在配置了令牌时同步到 Gitee / GitCode 镜像
+
+inputs:
+  tag_name:
+    description: Release 的 tag 名
+    required: true
+  name:
+    description: Release 名称；留空时回退到 tag 名
+    required: false
+    default: ''
+  body:
+    description: Release 正文
+    required: false
+    default: ''
+  prerelease:
+    description: 是否标记为预发布（true / false）
+    required: false
+    default: 'false'
+  files:
+    description: 待上传附件的 glob，例如 assets/*.zip
+    required: true
+  repository:
+    description: 镜像仓库名
+    required: false
+    default: 'space-ast/GMAT'
+  gitee_token:
+    description: Gitee 访问令牌
+    required: false
+    default: ''
+  gitcode_token:
+    description: GitCode 访问令牌
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: 发布到 GitHub
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ inputs.tag_name }}
+        name: ${{ inputs.name }}
+        body: ${{ inputs.body }}
+        prerelease: ${{ inputs.prerelease }}
+        files: ${{ inputs.files }}
+        fail_on_unmatched_files: true
+        token: ${{ github.token }}
+
+    - name: 发布到 Gitee
+      if: ${{ inputs.gitee_token != '' }}
+      continue-on-error: true
+      uses: space-ast/action-git-release@v1
+      with:
+        platform: gitee
+        repository: ${{ inputs.repository }}
+        token: ${{ inputs.gitee_token }}
+        tag_name: ${{ inputs.tag_name }}
+        name: ${{ inputs.name }}
+        body: ${{ inputs.body }}
+        prerelease: ${{ inputs.prerelease }}
+        files: ${{ inputs.files }}
+        fail_on_unmatched_files: 'true'
+        preserve_order: 'true'
+
+    - name: 发布到 GitCode
+      if: ${{ inputs.gitcode_token != '' }}
+      continue-on-error: true
+      uses: space-ast/action-git-release@v1
+      with:
+        platform: gitcode
+        repository: ${{ inputs.repository }}
+        token: ${{ inputs.gitcode_token }}
+        tag_name: ${{ inputs.tag_name }}
+        name: ${{ inputs.name }}
+        body: ${{ inputs.body }}
+        prerelease: ${{ inputs.prerelease }}
+        files: ${{ inputs.files }}
+        fail_on_unmatched_files: 'true'
+        preserve_order: 'true'

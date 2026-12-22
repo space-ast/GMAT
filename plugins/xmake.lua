@@ -2,19 +2,31 @@ rule("gmat.plugin")
     on_config(function(target)
         if target:is_plat("windows") then
             target:set("basename", "lib" .. target:name())
+        elseif target:is_plat("linux") then
+            target:add("rpathdirs", "$ORIGIN/../lib")
         end
     end)
     -- 插件独立安装：只复制插件自身，不递归复制共享依赖
     on_installcmd(function(target, batchcmds, opt)
         local package = opt.package
-        local bindir = package:bindir()
+        local destdir
         local prefixdir = target:prefixdir()
-        if prefixdir then
-            bindir = path.join(package:installdir(), prefixdir, target:extraconf("prefixdir", prefixdir, "bindir") or "bin")
+        if target:is_plat("linux", "macosx") then
+            if prefixdir then
+                destdir = path.join(package:installdir(), prefixdir, target:extraconf("prefixdir", prefixdir, "libdir") or "lib")
+            else
+                destdir = package:libdir()
+            end
+        else
+            if prefixdir then
+                destdir = path.join(package:installdir(), prefixdir, target:extraconf("prefixdir", prefixdir, "bindir") or "bin")
+            else
+                destdir = package:bindir()
+            end
         end
-        batchcmds:cp(target:targetfile(), path.join(bindir, target:filename()))
+        batchcmds:cp(target:targetfile(), path.join(destdir, target:filename()))
         if os.isfile(target:symbolfile()) then
-            batchcmds:cp(target:symbolfile(), path.join(bindir, path.filename(target:symbolfile())))
+            batchcmds:cp(target:symbolfile(), path.join(destdir, path.filename(target:symbolfile())))
         end
     end)
 rule_end()
@@ -33,4 +45,4 @@ add_deps("gmatbase", "gmatutil")
 includes("*/xmake.lua")
 
 -- 设置安装路径
-set_prefixdir("/", {bindir = "plugins"})
+set_prefixdir("plugins", {bindir = ".", libdir = "."})

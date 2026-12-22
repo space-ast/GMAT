@@ -1,0 +1,62 @@
+name: 构建与发布
+
+# 正式 release 发布时构建并打包；手动触发只构建打包，不发布
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  # 上传 release 产物需要
+  contents: write
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { plat: windows, arch: x64, runner: windows-2022 }
+          - { plat: linux, arch: x86_64, runner: ubuntu-22.04 }
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: 配置 Linux 系统依赖
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/setup-linux-deps
+
+      - uses: ./.github/actions/setup-xmake
+        with:
+          os: ${{ matrix.target.runner }}
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          mode: release
+
+      # 编译并生成带版本标记的 zip 发布资产
+      - uses: ./.github/actions/prepare-release-assets
+        id: prepare
+        with:
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          tag: ${{ github.event.release.tag_name }}
+          retention-days: 7
+
+      # 正式发布：GitHub Release，配置了令牌时同时同步到 Gitee / GitCode
+      - uses: ./.github/actions/publish-release-assets
+        if: github.event.action == 'published' && !github.event.release.prerelease
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          name: ${{ github.event.release.name }}
+          body: ${{ github.event.release.body }}
+          files: ${{ steps.prepare.outputs.assets_dir }}/*
+          gitee_token: ${{ secrets.GITEE_TOKEN }}
+          gitcode_token: ${{ secrets.GITCODE_TOKEN }}

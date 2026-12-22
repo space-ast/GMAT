@@ -1,0 +1,54 @@
+name: 构建
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:  # 手动触发，便于不推分支也能验证构建
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { plat: windows, arch: x64, runner: windows-2022 }
+          - { plat: linux, arch: x86_64, runner: ubuntu-22.04 }
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 300
+    concurrency:
+      group: build-${{ github.ref }}-${{ github.base_ref }}-${{ github.head_ref }}-${{ matrix.target.runner }}-${{ matrix.target.plat }}-${{ matrix.target.arch }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: 配置 Linux 系统依赖
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/setup-linux-deps
+
+      - uses: ./.github/actions/setup-xmake
+        with:
+          os: ${{ matrix.target.runner }}
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          mode: release
+
+      - name: 配置项目
+        shell: bash
+        timeout-minutes: 60
+        run: |
+          xmake f -cy -p ${{ matrix.target.plat }} -a ${{ matrix.target.arch }} -m release
+          xmake show
+
+      - name: 编译
+        shell: bash
+        timeout-minutes: 180
+        run: xmake -y

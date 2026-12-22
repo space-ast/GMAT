@@ -1,0 +1,56 @@
+name: 准备发布产物
+description: 使用 xmake 编译 GMAT，通过 xpack 生成 zip 包，并按版本号整理为发布资产
+
+inputs:
+  plat:
+    description: 编译平台
+    required: true
+  arch:
+    description: 编译架构
+    required: true
+  tag:
+    description: 发布资产文件名里的版本标记
+    required: true
+  assets_dir:
+    description: 存放产物的目录
+    required: false
+    default: assets
+  retention-days:
+    description: 产物保留天数
+    required: false
+    default: '7'
+
+outputs:
+  assets_dir:
+    description: 产物所在目录
+    value: ${{ inputs.assets_dir }}
+
+runs:
+  using: composite
+  steps:
+    - name: 配置 release 版本
+      shell: bash
+      timeout-minutes: 60
+      run: |
+        xmake f -cy -p ${{ inputs.plat }} -a ${{ inputs.arch }} -m release
+        xmake show
+
+    - name: 编译 release 版本
+      shell: bash
+      timeout-minutes: 180
+      run: |
+        xmake -y
+
+    - name: 使用 xpack 打包
+      shell: bash
+      env:
+        ASSETS_DIR: ${{ inputs.assets_dir }}
+      run: |
+        xmake pack -y -f zip -o "${ASSETS_DIR}"
+
+    - name: 上传产物
+      uses: actions/upload-artifact@v4
+      with:
+        name: GMAT-${{ inputs.tag || 'dev' }}-${{ inputs.plat }}-${{ inputs.arch }}
+        path: ${{ inputs.assets_dir }}
+        retention-days: ${{ inputs.retention-days }}

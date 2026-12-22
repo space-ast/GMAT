@@ -1,0 +1,42 @@
+name: 准备 xmake
+description: 安装 xmake，并统一启用依赖包与编译缓存
+
+inputs:
+  xmake-version:
+    description: xmake 版本
+    required: false
+    default: 'branch@dev'
+  package-cache:
+    description: 是否启用依赖包缓存
+    required: false
+    default: true
+  build-cache:
+    description: 是否启用编译缓存
+    required: false
+    default: true
+  os:
+    description: 操作系统名称
+    required: true
+  plat:
+    description: 目标平台
+    required: true
+  arch:
+    description: 目标架构
+    required: true
+  mode:
+    description: 构建模式
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: 安装 xmake 并启用缓存
+      uses: xmake-io/github-action-setup-xmake@v1
+      with:
+        xmake-version: ${{ inputs.xmake-version }}
+        actions-cache-folder: '.xmake-cache'
+        actions-cache-key: ${{ inputs.os }}
+        package-cache: ${{ inputs.package-cache }}
+        package-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}
+        build-cache: ${{ inputs.build-cache }}
+        build-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}

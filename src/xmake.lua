@@ -3,7 +3,12 @@ if is_plat("windows") and is_mode("debug") then
     set_suffixname("_d")
 end
 
+if is_plat("linux") then
+    add_rpathdirs("$ORIGIN", "$ORIGIN/../lib")
+end
+
 target("gmatutil")
+    set_basename("GmatUtil")
     set_kind("shared")
     add_files("gmatutil/**.cpp")
     remove_files("gmatutil/util/ArrayTemplate.cpp")
@@ -13,6 +18,7 @@ target("gmatutil")
     add_defines("GMATUTIL_EXPORTS")
 
 target("gmatbase")
+    set_basename("GmatBase")
     set_kind("shared")
     add_files("base/**.cpp")
     add_files("base/**.c")
@@ -33,9 +39,12 @@ target("gmatbase")
     
 
 target("gmat")
+    set_basename("GMAT")
     set_kind("binary")
     add_files("gui/**.cpp")
-    add_files("gui/**.rc")
+    if is_plat("windows", "mingw") then
+        add_files("gui/**.rc")
+    end
     remove_files("gui/app/GmatSocketServer.cpp")
     remove_files("gui/rendering/LoadPOV.cpp")
     remove_files("gui/subscriber/MdiChildTrajFrame.cpp")
@@ -50,6 +59,7 @@ target("gmat")
     add_packages("cspice")
 
 target("gmatconsole")
+    set_basename("GmatConsole")
     set_kind("binary")
     add_files("console/**.cpp")
     add_includedirs(os.dirs("console/**"), {public = true})
