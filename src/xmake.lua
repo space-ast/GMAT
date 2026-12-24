@@ -54,6 +54,9 @@ target("gmat")
     add_packages("wxwidgets", "opengl", "glu")
     if is_plat("windows") then
         add_syslinks("gdi32")
+        -- 将 wxWidgets 通过链接器指令生成的 Common Controls 6 清单嵌入 exe，
+        -- 避免打包时遗漏同目录下自动生成的 .manifest 文件
+        add_ldflags("/MANIFEST:EMBED")
     end
     add_deps("gmatbase", "gmatutil")
     add_packages("cspice")
