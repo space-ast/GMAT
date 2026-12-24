@@ -8,8 +8,8 @@ set_languages("c++17")
 add_defines("UNICODE", "_UNICODE", {public = true})
 
 -- 添加依赖库
-add_requires("cspice", "xerces-c", "libf2c", "wxwidgets", "opengl", "glu")
-add_requireconfs("wxwidgets", {configs = {shared = true}})
+add_requires("cspice", "xerces-c", "libf2c", "opengl", "glu")
+add_requires("gmat-wxwidgets", {alias = "wxwidgets", configs = {shared = true}})
 
 includes("src")
 includes("plugins")
