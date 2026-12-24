@@ -46,6 +46,24 @@ runs:
       run: |
         xmake pack -y -f zip -o "${ASSETS_DIR}"
 
+    - name: 检查 Linux 可执行文件的 RPATH
+      if: inputs.plat == 'linux'
+      shell: bash
+      env:
+        ASSETS_DIR: ${{ inputs.assets_dir }}
+      run: |
+        tmpdir="$(mktemp -d)"
+        trap 'rm -rf "$tmpdir"' EXIT
+        unzip -q "${ASSETS_DIR}"/*.zip -d "$tmpdir"
+        for exe in GMAT GmatConsole; do
+          runpath="$(readelf -d "$tmpdir/bin/$exe" | grep -E 'RPATH|RUNPATH' || true)"
+          echo "$exe: $runpath"
+          if ! printf '%s' "$runpath" | grep -Fq '$ORIGIN/../lib'; then
+            echo "::error::$exe 缺少 \$ORIGIN/../lib 的 RPATH/RUNPATH"
+            exit 1
+          fi
+        done
+
     - name: 上传产物
       uses: actions/upload-artifact@v4
       with:

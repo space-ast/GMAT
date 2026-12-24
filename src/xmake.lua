@@ -5,6 +5,9 @@ end
 
 if is_plat("linux") then
     add_rpathdirs("$ORIGIN", "$ORIGIN/../lib")
+    -- xpack 安装可执行文件时会先清空其 RPATH/RUNPATH，只重新写入带 installonly 的条目；
+    -- 单独再声明一份 installonly 的路径，保证打包后的 GMAT/GmatConsole 也能找到同包内的库。
+    add_rpathdirs("$ORIGIN", "$ORIGIN/../lib", {installonly = true})
 end
 
 target("gmatutil")
