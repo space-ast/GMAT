@@ -3,6 +3,7 @@
 
 package("gmat-wxwidgets")
     set_base("wxwidgets")
+    -- 继承的官方 Linux 补丁按子包目录解析，需在本包中保留同名补丁文件
 
     on_install(function (package)
         -- 先执行官方安装逻辑；Linux 下它会给子包追加 xrc/html/qa/core/xml/net/base 等链接
