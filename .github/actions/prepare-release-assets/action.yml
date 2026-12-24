@@ -92,6 +92,20 @@ runs:
           fi
         done
 
+    - name: 冒烟运行 Linux 打包产物
+      if: inputs.plat == 'linux'
+      shell: bash
+      env:
+        ASSETS_DIR: ${{ inputs.assets_dir }}
+        BUILDER_CONTAINER: ${{ inputs.container }}
+      run: |
+        if [ -n "$BUILDER_CONTAINER" ]; then
+          docker exec -e ASSETS_DIR="$ASSETS_DIR" "$BUILDER_CONTAINER" \
+            bash .github/scripts/smoke-linux-package.sh "$ASSETS_DIR"
+        else
+          bash .github/scripts/smoke-linux-package.sh "$ASSETS_DIR"
+        fi
+
     - name: 检查 Linux 发布产物的 glibc 基线
       if: inputs.plat == 'linux'
       shell: bash
