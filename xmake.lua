@@ -8,7 +8,7 @@ set_languages("c++17")
 add_defines("UNICODE", "_UNICODE", {public = true})
 
 -- glibc 2.34 之前 libpthread/libdl 还没有合并进 libc，
--- manylinux_2_28 上需要显式链接，否则 libGmatBase.so 的依赖无法被最终可执行文件解析
+-- manylinux2014 等使用旧 glibc 的构建环境需要显式链接，否则 libGmatBase.so 的依赖无法被最终可执行文件解析
 if is_plat("linux") then
     add_syslinks("pthread", "dl")
 end

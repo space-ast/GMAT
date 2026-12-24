@@ -1,18 +1,40 @@
 name: 准备 manylinux Python
-description: 把 manylinux 容器里的 Python 顶到 PATH 最前
+description: 让容器里的 Python 3 可直接作为 python3 使用
+
+inputs:
+  container:
+    description: 已启动的 manylinux Docker 容器名；为空时在当前环境直接执行
+    required: false
+    default: ''
 
 runs:
   using: composite
   steps:
     # xmake 构建部分源码依赖（如 meson）需要 Python，
-    # 而 manylinux 的 /opt/python/*/bin 不在默认 PATH 上。
+    # 而 manylinux 的 /opt/python/*/bin 不在容器默认 PATH 上。
     - name: 准备 Python
       shell: bash
+      env:
+        MANYLINUX_CONTAINER: ${{ inputs.container }}
       run: |
+        if [ -n "$MANYLINUX_CONTAINER" ]; then
+          docker exec -i "$MANYLINUX_CONTAINER" bash -s <<'EOF'
+        set -euo pipefail
         pybin="$(ls -d /opt/python/cp3*/bin 2>/dev/null | sort -V | tail -n 1)"
         if [ -z "$pybin" ]; then
           echo "::error::容器里找不到 /opt/python/cp3*/bin"
           exit 1
         fi
-        echo "$pybin" >> "$GITHUB_PATH"
-        "$pybin/python3" --version
+        ln -sf "$pybin/python3" /usr/local/bin/python3
+        ln -sf "$pybin/python" /usr/local/bin/python
+        /usr/local/bin/python3 --version
+        EOF
+        else
+          pybin="$(ls -d /opt/python/cp3*/bin 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$pybin" ]; then
+            echo "::error::容器里找不到 /opt/python/cp3*/bin"
+            exit 1
+          fi
+          echo "$pybin" >> "$GITHUB_PATH"
+          "$pybin/python3" --version
+        fi

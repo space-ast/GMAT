@@ -19,6 +19,14 @@ inputs:
     description: 产物保留天数
     required: false
     default: '7'
+  max-glibc:
+    description: Linux 发布产物允许的最高 GLIBC 符号版本
+    required: false
+    default: '2.17'
+  container:
+    description: 用于编译和打包的 manylinux Docker 容器名；为空时在当前环境直接执行
+    required: false
+    default: ''
 
 outputs:
   assets_dir:
@@ -30,21 +38,41 @@ runs:
   steps:
     - name: 配置 release 版本
       shell: bash
+      env:
+        BUILDER_CONTAINER: ${{ inputs.container }}
+        TARGET_PLAT: ${{ inputs.plat }}
+        TARGET_ARCH: ${{ inputs.arch }}
       run: |
-        xmake f -cy -p ${{ inputs.plat }} -a ${{ inputs.arch }} -m release
-        xmake show
+        command="xmake f -cy -p ${TARGET_PLAT} -a ${TARGET_ARCH} -m release && xmake show"
+        if [ -n "$BUILDER_CONTAINER" ]; then
+          docker exec "$BUILDER_CONTAINER" bash -lc "$command"
+        else
+          bash -lc "$command"
+        fi
 
     - name: 编译 release 版本
       shell: bash
+      env:
+        BUILDER_CONTAINER: ${{ inputs.container }}
       run: |
-        xmake -y
+        if [ -n "$BUILDER_CONTAINER" ]; then
+          docker exec "$BUILDER_CONTAINER" xmake -y
+        else
+          xmake -y
+        fi
 
     - name: 使用 xpack 打包
       shell: bash
       env:
         ASSETS_DIR: ${{ inputs.assets_dir }}
+        BUILDER_CONTAINER: ${{ inputs.container }}
       run: |
-        xmake pack -y -f zip -o "${ASSETS_DIR}"
+        if [ -n "$BUILDER_CONTAINER" ]; then
+          docker exec -e ASSETS_DIR="$ASSETS_DIR" "$BUILDER_CONTAINER" \
+            bash -lc 'xmake pack -y -f zip -o "$ASSETS_DIR"'
+        else
+          xmake pack -y -f zip -o "${ASSETS_DIR}"
+        fi
 
     - name: 检查 Linux 可执行文件的 RPATH
       if: inputs.plat == 'linux'
@@ -63,6 +91,18 @@ runs:
             exit 1
           fi
         done
+
+    - name: 检查 Linux 发布产物的 glibc 基线
+      if: inputs.plat == 'linux'
+      shell: bash
+      env:
+        ASSETS_DIR: ${{ inputs.assets_dir }}
+        MAX_GLIBC: ${{ inputs.max-glibc }}
+      run: |
+        tmpdir="$(mktemp -d)"
+        trap 'rm -rf "$tmpdir"' EXIT
+        unzip -q "${ASSETS_DIR}"/*.zip -d "$tmpdir"
+        bash .github/scripts/check-linux-glibc.sh "$tmpdir" "$MAX_GLIBC"
 
     - name: 上传产物
       uses: actions/upload-artifact@v4

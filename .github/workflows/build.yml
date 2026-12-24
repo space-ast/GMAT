@@ -48,16 +48,14 @@ jobs:
         timeout-minutes: 180
         run: xmake -y
 
-  # Linux 在 manylinux_2_28 容器里构建：AlmaLinux 8 + glibc 2.28
+  # Linux 在 manylinux2014 容器里构建：CentOS 7 + glibc 2.17
   build-linux:
     strategy:
       fail-fast: false
       matrix:
         target:
-          - { plat: linux, arch: x86_64, runner: ubuntu-22.04, image: manylinux_2_28_x86_64 }
+          - { plat: linux, arch: x86_64, runner: ubuntu-22.04, image: manylinux2014_x86_64 }
     runs-on: ${{ matrix.target.runner }}
-    container:
-      image: quay.io/pypa/${{ matrix.target.image }}
     defaults:
       run:
         shell: bash
@@ -66,34 +64,54 @@ jobs:
       group: build-${{ github.ref }}-${{ github.base_ref }}-${{ github.head_ref }}-${{ matrix.target.plat }}-${{ matrix.target.arch }}
       cancel-in-progress: true
     env:
-      # 容器里以 root 运行，xmake 默认拒绝工作，需要设置 XMAKE_ROOT=y 才能正常工作
-      # （error: Running xmake as root is extremely dangerous and no longer supported.）
-      XMAKE_ROOT: y
+      BUILDER_CONTAINER: gmat-manylinux-build
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
 
+      # 不能直接使用 job.container：GitHub Actions 的 Node 运行时需要 glibc >= 2.28，
+      # 而 manylinux2014 只有 glibc 2.17。因此 checkout/cache 等 action 留在宿主 runner，
+      # 只把 xmake 的配置、编译和打包步骤通过 docker exec 放进 manylinux 容器。
+      - name: 缓存 xmake 工具和依赖包
+        uses: actions/cache@v4
+        with:
+          path: .xmake-cache
+          key: xmake-${{ matrix.target.image }}-v3.1.2-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
+          restore-keys: |
+            xmake-${{ matrix.target.image }}-v3.1.2-
+
+      - name: 启动 manylinux 构建容器
+        run: |
+          docker run -d --name "$BUILDER_CONTAINER" \
+            --volume "$GITHUB_WORKSPACE:/work" \
+            --workdir /work \
+            --env XMAKE_ROOT=y \
+            --env XMAKE_GLOBALDIR=/work/.xmake-cache \
+            "quay.io/pypa/${{ matrix.target.image }}" \
+            tail -f /dev/null
+
       - name: 配置 Linux 系统依赖
         uses: ./.github/actions/setup-manylinux-deps
-
-      - uses: ./.github/actions/setup-xmake
         with:
-          # 用镜像名而不是 runner 名做缓存键，避免命中 Ubuntu 上用新 glibc 构建的缓存
-          os: ${{ matrix.target.image }}
-          plat: ${{ matrix.target.plat }}
-          arch: ${{ matrix.target.arch }}
-          mode: release
+          container: ${{ env.BUILDER_CONTAINER }}
+
+      - name: 安装 manylinux 版 xmake
+        run: |
+          docker exec -i "$BUILDER_CONTAINER" bash -s < .github/scripts/setup-manylinux-xmake.sh
 
       - name: 准备 Python
         uses: ./.github/actions/setup-manylinux-python
+        with:
+          container: ${{ env.BUILDER_CONTAINER }}
 
       - name: 配置项目
         timeout-minutes: 60
         run: |
-          xmake f -cy -p ${{ matrix.target.plat }} -a ${{ matrix.target.arch }} -m release
-          xmake show
+          docker exec "$BUILDER_CONTAINER" \
+            xmake f -cy -p ${{ matrix.target.plat }} -a ${{ matrix.target.arch }} -m release
+          docker exec "$BUILDER_CONTAINER" xmake show
 
       - name: 编译
         timeout-minutes: 180
-        run: xmake -y
+        run: docker exec "$BUILDER_CONTAINER" xmake -y
