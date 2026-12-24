@@ -114,4 +114,4 @@ jobs:
 
       - name: 编译
         timeout-minutes: 180
-        run: docker exec "$BUILDER_CONTAINER" xmake -y
+        run: docker exec "$BUILDER_CONTAINER" xmake -y -v
