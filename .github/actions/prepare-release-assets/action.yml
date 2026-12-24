@@ -30,14 +30,12 @@ runs:
   steps:
     - name: 配置 release 版本
       shell: bash
-      timeout-minutes: 60
       run: |
         xmake f -cy -p ${{ inputs.plat }} -a ${{ inputs.arch }} -m release
         xmake show
 
     - name: 编译 release 版本
       shell: bash
-      timeout-minutes: 180
       run: |
         xmake -y
 
