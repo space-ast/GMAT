@@ -70,6 +70,9 @@ target("gmat")
     add_deps("gmatbase", "gmatutil")
     if is_plat("linux") then
         add_deps("gmat-libjpeg-runtime")
+        -- 目标级 ldflags 排在包级 ldflags 之后，覆盖 wxWidgets 配方注入的
+        -- -Wl,--no-as-needed，避免把 libffi 等传递依赖写进 GMAT 的 NEEDED。
+        add_ldflags("-Wl,--as-needed")
     end
     add_packages("cspice")
 
