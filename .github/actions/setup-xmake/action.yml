@@ -39,4 +39,4 @@ runs:
         package-cache: ${{ inputs.package-cache }}
         package-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}
         build-cache: ${{ inputs.build-cache }}
-        build-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}
+        build-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}-libjpeg-relink
