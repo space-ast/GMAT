@@ -109,11 +109,6 @@ jobs:
         run: |
           docker exec -i "$BUILDER_CONTAINER" bash -s < .github/scripts/setup-manylinux-xmake.sh
 
-      - name: 准备 Python
-        uses: ./.github/actions/setup-manylinux-python
-        with:
-          container: ${{ env.BUILDER_CONTAINER }}
-
       # 编译并生成带版本标记的 zip 发布资产
       - uses: ./.github/actions/prepare-release-assets
         id: prepare

@@ -103,11 +103,6 @@ jobs:
         run: |
           docker exec -i "$BUILDER_CONTAINER" bash -s < .github/scripts/setup-manylinux-xmake.sh
 
-      - name: 准备 Python
-        uses: ./.github/actions/setup-manylinux-python
-        with:
-          container: ${{ env.BUILDER_CONTAINER }}
-
       - name: 配置项目
         timeout-minutes: 60
         run: |
