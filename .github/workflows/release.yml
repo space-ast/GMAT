@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - { plat: windows, arch: x64, runner: windows-2022 }
-          - { plat: linux, arch: x86_64, runner: ubuntu-22.04 }
+          - { plat: windows, arch: x64,   runner: windows-2022 }
+          - { plat: windows, arch: arm64, runner: windows-11-arm }
     runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 360
     steps:
@@ -37,6 +37,61 @@ jobs:
       - uses: ./.github/actions/setup-xmake
         with:
           os: ${{ matrix.target.runner }}
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          mode: release
+
+      # 编译并生成带版本标记的 zip 发布资产
+      - uses: ./.github/actions/prepare-release-assets
+        id: prepare
+        with:
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          tag: ${{ github.event.release.tag_name }}
+          retention-days: 7
+
+      # 正式发布：GitHub Release，配置了令牌时同时同步到 Gitee / GitCode
+      - uses: ./.github/actions/publish-release-assets
+        if: github.event.action == 'published' && !github.event.release.prerelease
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          name: ${{ github.event.release.name }}
+          body: ${{ github.event.release.body }}
+          files: ${{ steps.prepare.outputs.assets_dir }}/*
+          gitee_token: ${{ secrets.GITEE_TOKEN }}
+          gitcode_token: ${{ secrets.GITCODE_TOKEN }}
+
+  # 在 manylinux_2_28 容器里构建：AlmaLinux 8 + glibc 2.28
+  release-manylinux:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { plat: linux, arch: x86_64, runner: ubuntu-22.04,     image: manylinux_2_28_x86_64 }
+          - { plat: linux, arch: arm64,  runner: ubuntu-22.04-arm, image: manylinux_2_28_aarch64 }
+    runs-on: ${{ matrix.target.runner }}
+    container:
+      image: quay.io/pypa/${{ matrix.target.image }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # 容器里以 root 运行，xmake 默认拒绝工作，需要设置 XMAKE_ROOT=y 才能正常工作
+      XMAKE_ROOT: y
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: 配置 Linux 系统依赖
+        uses: ./.github/actions/setup-manylinux-deps
+        with:
+          # 是否额外打印工具链诊断
+          diagnostics: 'true'
+
+      - uses: ./.github/actions/setup-xmake
+        with:
+          os: ${{ matrix.target.image }}
           plat: ${{ matrix.target.plat }}
           arch: ${{ matrix.target.arch }}
           mode: release

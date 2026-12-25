@@ -5,6 +5,7 @@ end
 
 if is_plat("linux") then
     add_rpathdirs("$ORIGIN", "$ORIGIN/../lib")
+    add_rpathdirs("$ORIGIN", "$ORIGIN/../lib", {installonly = true})
 end
 
 target("gmatutil")
