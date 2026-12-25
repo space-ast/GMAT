@@ -76,7 +76,7 @@ jobs:
       # 只把 xmake 的配置、编译和打包步骤通过 docker exec 放进 manylinux 容器。
       - name: 缓存 xmake 工具和依赖包
         id: xmake-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .xmake-cache
           key: xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
@@ -110,8 +110,12 @@ jobs:
             xmake f -cy -p ${{ matrix.target.plat }} -a ${{ matrix.target.arch }} -m release
           docker exec "$BUILDER_CONTAINER" xmake show
 
-      # actions/cache 的自动保存只在整个 job 成功时运行。依赖是在配置阶段编译的，
-      # 即使后续编译失败，也先把工具链和已装好的依赖缓存下来，避免每次冷启动重编。
+      # 依赖是在配置阶段编译的，显式在配置后保存；这样即使后续编译失败，
+      # 下次也不用重新冷启动编译工具链和依赖。
+      # 容器内文件由 root 创建，先归还给 runner 用户，否则缓存打包读取不了 0600 文件。
+      - name: 修正 xmake 缓存目录权限
+        run: sudo chown -R "$(id -u):$(id -g)" .xmake-cache
+
       - name: 保存 xmake 工具和依赖包
         if: steps.xmake-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

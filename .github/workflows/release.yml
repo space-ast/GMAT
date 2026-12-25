@@ -80,7 +80,7 @@ jobs:
       # 而 manylinux2014 只有 glibc 2.17。因此 checkout/cache/发布等 action 留在宿主 runner，
       # 只把 xmake 的配置、编译和打包步骤通过 docker exec 放进 manylinux 容器。
       - name: 缓存 xmake 工具和依赖包
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .xmake-cache
           key: xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
