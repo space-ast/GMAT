@@ -12,9 +12,8 @@ package("gmat-wxwidgets")
         package:add("deps", package:base():get("deps") or {})
 
         if package:is_plat("linux") then
-            -- 上游为修复 X11 测试链接注入了 -Wl,--no-as-needed，它会把所有传递依赖
-            -- 强行写入消费者的 NEEDED（例如通过 glib 引入的 libffi）。
-            -- 改为正常的 --as-needed，并显式链接 wxWidgets 实际需要的 X11 库。
+            -- 上游为修复 X11 测试链接注入了 -Wl,--no-as-needed；这里改为正常的
+            -- --as-needed，并显式链接 wxWidgets 实际需要的 X11 库。
             local function set_as_needed(pkg)
                 local ldflags = {}
                 for _, flag in ipairs(table.wrap(pkg:get("ldflags"))) do

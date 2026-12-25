@@ -37,8 +37,8 @@ xpack("GMAT")
         end
     end)
 
-    -- 包内的 wxWidgets 等共享库本身没有 RUNPATH。去掉 --no-as-needed 后，
-    -- libwx_gtk3u_core 对 libjpeg 等库的依赖需要由这些共享库自己从同目录找到。
+    -- 包内的 wxWidgets 等共享库需要从同目录找到 libjpeg；同时清理 AlmaLinux
+    -- 默认 no-as-needed 链接留下的未使用 libffi NEEDED。
     after_installcmd(function(package, batchcmds)
         if package:plat() ~= "linux" or not package:with_binary() then
             return
