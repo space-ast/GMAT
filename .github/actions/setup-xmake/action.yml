@@ -37,6 +37,6 @@ runs:
         actions-cache-folder: '.xmake-cache'
         actions-cache-key: ${{ inputs.os }}
         package-cache: ${{ inputs.package-cache }}
-        package-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}-wx-as-needed-clean
+        package-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}
         build-cache: ${{ inputs.build-cache }}
-        build-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}-libjpeg-relink
+        build-cache-key: ${{ inputs.os }}-${{ inputs.plat }}-${{ inputs.arch }}-${{ inputs.mode }}
