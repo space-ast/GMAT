@@ -37,7 +37,7 @@ runs:
     - name: 编译 release 版本
       shell: bash
       run: |
-        xmake -y
+        xmake -y -v
 
     - name: 使用 xpack 打包
       shell: bash

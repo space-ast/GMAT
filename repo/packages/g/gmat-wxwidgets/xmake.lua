@@ -15,12 +15,29 @@ package("gmat-wxwidgets")
             -- 上游为修复 X11 测试链接注入了 -Wl,--no-as-needed，它会把所有传递依赖
             -- 强行写入消费者的 NEEDED（例如通过 glib 引入的 libffi）。
             -- 改为正常的 --as-needed，并显式链接 wxWidgets 实际需要的 X11 库。
-            local ldflags = table.wrap(package:get("ldflags"))
-            table.remove_if(ldflags, function (_, flag)
-                return flag == "-Wl,--no-as-needed"
-            end)
-            table.insert(ldflags, "-Wl,--as-needed")
-            package:set("ldflags", ldflags)
+            local function set_as_needed(pkg)
+                local ldflags = {}
+                for _, flag in ipairs(table.wrap(pkg:get("ldflags"))) do
+                    if flag ~= "-Wl,--no-as-needed" then
+                        table.insert(ldflags, flag)
+                    end
+                end
+                local found
+                for _, flag in ipairs(ldflags) do
+                    if flag == "-Wl,--as-needed" then
+                        found = true
+                    end
+                end
+                if not found then
+                    table.insert(ldflags, "-Wl,--as-needed")
+                end
+                pkg:set("ldflags", ldflags)
+                print("[GMAT] %s ldflags: %s", pkg:name(), table.concat(ldflags, " "))
+            end
+            set_as_needed(package)
+            if package:base() then
+                set_as_needed(package:base())
+            end
             package:add("links", "X11", "Xext", "Xtst", "xkbcommon")
 
             -- links 同样会被遮蔽，先继承基础包顶层的 pango 等链接，再补官方缺失的 gl、stc 组件
