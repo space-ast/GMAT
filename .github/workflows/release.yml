@@ -22,7 +22,8 @@ jobs:
       matrix:
         target:
           - { plat: windows, arch: x64,   runner: windows-2022 }
-          - { plat: windows, arch: arm64, runner: windows-11-arm }
+          # Windows ARM64 暂不启用：wxWidgets 官方没有对应的预编译包
+          # - { plat: windows, arch: arm64, runner: windows-11-arm }
     runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 360
     steps:
