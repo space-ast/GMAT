@@ -39,6 +39,14 @@ target("gmatbase")
     add_deps("gmatutil")
     
 
+if is_plat("linux") then
+    -- 仅作为发布包的库收集节点：不参与编译，只把 libjpeg 包库交给 xpack。
+    target("gmat-libjpeg-runtime")
+        set_kind("headeronly")
+        add_packages("libjpeg")
+        set_policy("install.strip_packagelibs", false)
+end
+
 target("gmat")
     set_basename("GMAT")
     set_kind("binary")
@@ -60,6 +68,9 @@ target("gmat")
         add_ldflags("/MANIFEST:EMBED")
     end
     add_deps("gmatbase", "gmatutil")
+    if is_plat("linux") then
+        add_deps("gmat-libjpeg-runtime")
+    end
     add_packages("cspice")
 
 target("gmatconsole")

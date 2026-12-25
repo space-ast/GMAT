@@ -25,6 +25,7 @@ add_requires("gmat-wxwidgets", {alias = "wxwidgets", configs = {shared = true}})
 -- 临时验证：让 wxWidgets 的 libjpeg 依赖不在 Linux 上使用系统库，
 -- 改为由 xmake 从源码编译共享库，并随发布包一起携带。
 if is_plat("linux") then
+    add_requires("libjpeg", {system = false, configs = {shared = true}})
     add_requireconfs("*.libjpeg", {system = false, configs = {shared = true}})
 end
 
