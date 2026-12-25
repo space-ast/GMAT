@@ -36,3 +36,28 @@ xpack("GMAT")
             package:set("basename", "GMAT-" .. version .. "-src")
         end
     end)
+
+    -- Linux 发布包继续依赖系统 GTK/GL/X11，只额外携带 wxWidgets 实际链接的 libjpeg，
+    -- 不关闭 install.strip_packagelibs，避免把整套系统 GUI 库打进包里。
+    after_installcmd(function(package, batchcmds)
+        if package:plat() ~= "linux" or not package:with_binary() then
+            return
+        end
+        local project = import("core.project.project")
+        local wxwidgets = project.required_package("wxwidgets")
+        local libjpeg
+        if wxwidgets then
+            for _, libfile in ipairs(table.wrap(wxwidgets:get("libfiles"))) do
+                if path.filename(libfile) == "libjpeg.so" then
+                    libjpeg = libfile
+                    break
+                end
+            end
+        end
+        if not libjpeg then
+            raise("libjpeg.so was not found in the wxwidgets package libraries")
+        end
+        batchcmds:mkdir(package:libdir())
+        batchcmds:cp(libjpeg, path.join(package:libdir(), "libjpeg.so"))
+        print("[GMAT] bundled wxWidgets libjpeg: %s", libjpeg)
+    end)
