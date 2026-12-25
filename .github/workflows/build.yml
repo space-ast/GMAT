@@ -65,6 +65,7 @@ jobs:
       cancel-in-progress: true
     env:
       BUILDER_CONTAINER: gmat-manylinux-build
+      XMAKE_REF: ebc69cad974f1141639be876dc0b30eb63cdcf68
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,12 +75,13 @@ jobs:
       # 而 manylinux2014 只有 glibc 2.17。因此 checkout/cache 等 action 留在宿主 runner，
       # 只把 xmake 的配置、编译和打包步骤通过 docker exec 放进 manylinux 容器。
       - name: 缓存 xmake 工具和依赖包
+        id: xmake-cache
         uses: actions/cache@v4
         with:
           path: .xmake-cache
-          key: xmake-${{ matrix.target.image }}-v3.1.2-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
+          key: xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
           restore-keys: |
-            xmake-${{ matrix.target.image }}-v3.1.2-
+            xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-
 
       - name: 启动 manylinux 构建容器
         run: |
@@ -88,6 +90,7 @@ jobs:
             --workdir /work \
             --env XMAKE_ROOT=y \
             --env XMAKE_GLOBALDIR=/work/.xmake-cache \
+            --env XMAKE_REF="$XMAKE_REF" \
             "quay.io/pypa/${{ matrix.target.image }}" \
             tail -f /dev/null
 
@@ -111,6 +114,15 @@ jobs:
           docker exec "$BUILDER_CONTAINER" \
             xmake f -cy -p ${{ matrix.target.plat }} -a ${{ matrix.target.arch }} -m release
           docker exec "$BUILDER_CONTAINER" xmake show
+
+      # actions/cache 的自动保存只在整个 job 成功时运行。依赖是在配置阶段编译的，
+      # 即使后续编译失败，也先把工具链和已装好的依赖缓存下来，避免每次冷启动重编。
+      - name: 保存 xmake 工具和依赖包
+        if: steps.xmake-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .xmake-cache
+          key: xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
 
       - name: 编译
         timeout-minutes: 180

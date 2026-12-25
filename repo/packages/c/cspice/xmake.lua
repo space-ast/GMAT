@@ -22,14 +22,6 @@ package("cspice")
 
     on_install(function (package)
         package:addenv("PATH", "bin")
-        -- xmake 3.1.2 的 utils.symbols.export_list 只读取第一个 .export.txt，
-        -- 而 cspice 有 CSPICE.export.txt 和 SPICE.export.txt 两个列表，
-        -- 只导出其中之一会让 libcspice.so 缺少另一部分符号。
-        -- Linux 下直接移除版本脚本限制，默认导出全部符号。
-        if package:is_plat("linux") then
-            io.replace("xmake.lua", 'add_files("src/cspice/*.export.txt")', '-- export list handled by default visibility', {plain = true})
-            io.replace("xmake.lua", 'add_rules("utils.symbols.export_list")', '', {plain = true})
-        end
         local configs = {}
         if package:config("shared") then
             configs.kind = "shared"

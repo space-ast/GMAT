@@ -70,6 +70,7 @@ jobs:
     timeout-minutes: 360
     env:
       BUILDER_CONTAINER: gmat-manylinux-release
+      XMAKE_REF: ebc69cad974f1141639be876dc0b30eb63cdcf68
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,9 +83,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .xmake-cache
-          key: xmake-${{ matrix.target.image }}-v3.1.2-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
+          key: xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-${{ hashFiles('xmake.lua', 'repo/**/xmake.lua', 'plugins/**/xmake.lua') }}
           restore-keys: |
-            xmake-${{ matrix.target.image }}-v3.1.2-
+            xmake-${{ matrix.target.image }}-${{ env.XMAKE_REF }}-
 
       - name: 启动 manylinux 构建容器
         run: |
@@ -93,6 +94,7 @@ jobs:
             --workdir /work \
             --env XMAKE_ROOT=y \
             --env XMAKE_GLOBALDIR=/work/.xmake-cache \
+            --env XMAKE_REF="$XMAKE_REF" \
             "quay.io/pypa/${{ matrix.target.image }}" \
             tail -f /dev/null
 
