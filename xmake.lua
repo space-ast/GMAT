@@ -31,6 +31,12 @@ end
 includes("src")
 includes("plugins")
 
+-- 临时验证：requireconfs 已让 wxWidgets 链接 xmake 构建的共享 libjpeg，
+-- 这里关闭包库过滤，确认该库能否随发布包一起携带。
+if is_plat("linux") then
+    set_policy("install.strip_packagelibs", false)
+end
+
 -- 打包配置
 includes("@builtin/xpack")
 if xpack then
