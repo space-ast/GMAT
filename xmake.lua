@@ -25,6 +25,11 @@ add_requires("gmat-wxwidgets", {alias = "wxwidgets", configs = {shared = true}})
 includes("src")
 includes("plugins")
 
+-- 临时验证：关闭安装阶段的包库过滤，确认能否让 libjpeg.so.62 进入 Linux 发布包。
+if is_plat("linux") then
+    set_policy("install.strip_packagelibs", false)
+end
+
 -- 打包配置
 includes("@builtin/xpack")
 if xpack then
