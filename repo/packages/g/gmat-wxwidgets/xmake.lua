@@ -32,7 +32,6 @@ package("gmat-wxwidgets")
                     table.insert(ldflags, "-Wl,--as-needed")
                 end
                 pkg:set("ldflags", ldflags)
-                print("[GMAT] %s ldflags: %s", pkg:name(), table.concat(ldflags, " "))
             end
             set_as_needed(package)
             if package:base() then

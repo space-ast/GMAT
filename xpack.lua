@@ -44,6 +44,7 @@ xpack("GMAT")
             return
         end
         batchcmds:runv("sh", {"-c",
-            "for f in \"$1\"/*.so*; do if [ -f \"$f\" ] && [ ! -L \"$f\" ]; then patchelf --set-rpath '$ORIGIN' \"$f\" || exit 1; fi; done",
-            "sh", package:libdir()})
+            "for f in \"$1\"/*.so*; do if [ -f \"$f\" ] && [ ! -L \"$f\" ]; then patchelf --set-rpath '$ORIGIN' \"$f\" || exit 1; fi; done; " ..
+            "if patchelf --print-needed \"$2/GMAT\" | grep -qx 'libffi.so.6'; then patchelf --remove-needed libffi.so.6 \"$2/GMAT\" || exit 1; fi",
+            "sh", package:libdir(), package:bindir()})
     end)
